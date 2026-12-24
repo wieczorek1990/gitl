@@ -1,4 +1,6 @@
 #!/bin/sh
 # Calls ruff.
 
+echo "Checking..."
 ruff check --fix src/
+echo

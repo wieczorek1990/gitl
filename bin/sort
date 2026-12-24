@@ -1,4 +1,6 @@
 #!/bin/sh
 # Sorts imports.
 
+echo "Sorting..."
 isort src/
+echo

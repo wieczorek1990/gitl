@@ -1,4 +1,6 @@
 #!/bin/bash
 # Runs tests.
 
+echo "Testing..."
 python tests/test_gitl.py
+echo

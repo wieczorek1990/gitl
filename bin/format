@@ -1,4 +1,6 @@
 #!/bin/bash
 # Formats source files.
 
+echo "Formatting..."
 black --line-length 80 src/
+echo

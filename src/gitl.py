@@ -3,6 +3,7 @@
 
 import functools
 import glob
+import importlib
 import os
 import platform
 import shlex
@@ -25,10 +26,11 @@ def print_unsupported() -> None:
 
 
 system = platform.system()
+readline: Any
 if system == system_linux:
-    import readline
+    readline = importlib.import_module("readline")
 elif system == system_darwin:
-    import gnureadline as readline
+    readline = importlib.import_module("gnureadline")
 else:
     print_unsupported()
     sys.exit(1)
@@ -144,7 +146,7 @@ def complete(text: str, state: int) -> str:
 
 
 class Anchor:
-    def __init__(self):
+    def __init__(self) -> None:
         root = os.getcwd().split("/")[-1]
         self.root = f"{root}: "
 
@@ -158,7 +160,7 @@ SEMICOLON = ";"
 
 
 class GitLoop:
-    def __init__(self):
+    def __init__(self) -> None:
         self.interrupt_counter: int = 0
         self.anchor: Anchor = Anchor()
         self.history: str = self.init_history()
@@ -198,7 +200,7 @@ class GitLoop:
     @staticmethod
     def get_commands(input_data: str) -> list[str]:
         commands = []
-        current_command = []
+        current_command: list[str] = []
         in_single_quoted_string = False
         in_double_quoted_string = False
 
@@ -224,8 +226,8 @@ class GitLoop:
 
     @classmethod
     def execute_command(cls, command: str) -> None:
-        command = shlex.split(command)
-        run(["git"] + command, stdout=1)
+        arguments = shlex.split(command)
+        run(["git"] + arguments, stdout=1)
 
     @classmethod
     def execute(cls, input_data: str) -> None:
