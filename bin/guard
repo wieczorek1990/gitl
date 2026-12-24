@@ -6,4 +6,5 @@ echo 'Guard!' &&
  ./bin/format &&
  ./bin/style &&
  ./bin/dog &&
+ ./bin/test &&
  echo 'Done.'

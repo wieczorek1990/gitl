@@ -10,13 +10,16 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from types import FrameType
+from typing import Any, BinaryIO, TypeVar, cast
 
 system_linux = "Linux"
 system_darwin = "Darwin"
 supported_systems = {system_linux, system_darwin}
 
 
-def print_unsupported():
+def print_unsupported() -> None:
     print("Your system is unsupported.")
     print(f"Supported systems are: {', '.join(supported_systems)}.")
 
@@ -30,24 +33,34 @@ else:
     print_unsupported()
     sys.exit(1)
 
-VERSION = "3.0.0.17"
+VERSION = "3.0.0.18"
 
-CACHE = {}
+CACHE: dict[str, tuple[float, Any]] = {}
 CACHE_TTL = 0.1
 
 TWO_DOTS = ".."
 TWO_DOTS_LENGTH = len(TWO_DOTS)
 
 
-def run(args, stdout=subprocess.PIPE, env=None):
-    output = subprocess.run(args, stdout=stdout, env=env, check=False).stdout
+def run(
+    args: Sequence[str],
+    stdout: int | BinaryIO | None = subprocess.PIPE,
+    env: Mapping[str, str] | None = None,
+) -> str | None:
+    output = cast(
+        bytes | None,
+        subprocess.run(args, stdout=stdout, env=env, check=False).stdout,
+    )
     if output is not None:
         return output.decode("utf-8")
 
 
-def cache(function):
+CacheResult = TypeVar("CacheResult")
+
+
+def cache(function: Callable[..., CacheResult]) -> Callable[..., CacheResult]:
     @functools.wraps(function)
-    def inner(text, *args, **kwargs):
+    def inner(text: str, *args: Any, **kwargs: Any) -> CacheResult:
         now = time.time()
 
         function_name = function.__name__
@@ -65,12 +78,12 @@ def cache(function):
     return inner
 
 
-def valid_completions(iterable, text):
+def valid_completions(iterable: Iterable[str], text: str) -> list[str]:
     return [entry for entry in iterable if entry.startswith(text)]
 
 
 @cache
-def complete_branches(text):
+def complete_branches(text: str) -> list[str]:
     output = run(["git", "branch"])
     if not output:
         return []
@@ -79,7 +92,7 @@ def complete_branches(text):
 
 
 @cache
-def complete_tags(text):
+def complete_tags(text: str) -> list[str]:
     output = run(["git", "tag"])
     if not output:
         return []
@@ -88,12 +101,12 @@ def complete_tags(text):
 
 
 @cache
-def complete_paths(text):
+def complete_paths(text: str) -> list[str]:
     paths = glob.glob(f"{text}*")
     return paths
 
 
-def split(text):
+def split(text: str) -> tuple[str, str] | None:
     try:
         index_of_two_dots = text.index(TWO_DOTS)
     except ValueError:
@@ -105,11 +118,11 @@ def split(text):
         return text_before, text_after
 
 
-def prefix_completions(prefix, completions):
+def prefix_completions(prefix: str, completions: Sequence[str]) -> list[str]:
     return [f"{prefix}{completion}" for completion in completions]
 
 
-def complete(text, state):
+def complete(text: str, state: int) -> str:
     text_parts = split(text)
     if text_parts is None:
         branches = complete_branches(text)
@@ -134,7 +147,7 @@ class Anchor:
         root = os.getcwd().split("/")[-1]
         self.root = f"{root}: "
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.root
 
 
@@ -145,35 +158,35 @@ SEMICOLON = ";"
 
 class GitLoop:
     def __init__(self):
-        self.interrupt_counter = 0
-        self.anchor = Anchor()
-        self.history = self.init_history()
+        self.interrupt_counter: int = 0
+        self.anchor: Anchor = Anchor()
+        self.history: str = self.init_history()
         self.init_readline()
         self.init_signal()
 
     @staticmethod
-    def init_history():
+    def init_history() -> str:
         return os.path.expanduser("~/.gitl_history")
 
-    def init_history_file(self):
+    def init_history_file(self) -> None:
         if not os.path.exists(self.history):
             with open(self.history, "a"):
                 pass
 
-    def init_readline(self):
+    def init_readline(self) -> None:
         readline.parse_and_bind("tab: complete")
         readline.set_completer(complete)
         readline.set_completer_delims(" \t")
         self.init_history_file()
         readline.read_history_file(self.history)
 
-    def init_signal(self):
+    def init_signal(self) -> None:
         signal.signal(signal.SIGINT, self.interrupt)
 
-    def exit(self):
+    def exit(self) -> None:
         readline.write_history_file(self.history)
 
-    def interrupt(self, signum, frame):
+    def interrupt(self, signum: int, frame: FrameType | None) -> None:
         self.interrupt_counter += 1
         if self.interrupt_counter == 1:
             raise KeyboardInterrupt()
@@ -182,13 +195,13 @@ class GitLoop:
             sys.exit(0)
 
     @staticmethod
-    def get_commands(input_data):
+    def get_commands(input_data: str) -> list[str]:
         commands = []
         current_command = []
         in_single_quoted_string = False
         in_double_quoted_string = False
 
-        def append():
+        def append() -> None:
             original_command = "".join(current_command)
             command = original_command.strip()
             commands.append(command)
@@ -209,12 +222,12 @@ class GitLoop:
         return commands
 
     @classmethod
-    def execute_command(cls, command):
+    def execute_command(cls, command: str) -> None:
         command = shlex.split(command)
         run(["git"] + command, stdout=1)
 
     @classmethod
-    def execute(cls, input_data):
+    def execute(cls, input_data: str) -> None:
         commands = cls.get_commands(input_data)
         for command in commands:
             if not command:
@@ -224,7 +237,7 @@ class GitLoop:
             except ValueError:
                 print(f"Error: malformed command: {command}")
 
-    def run(self):
+    def run(self) -> None:
         while True:
             try:
                 input_data = input(self.anchor)
@@ -237,11 +250,11 @@ class GitLoop:
         self.exit()
 
 
-def print_version():
+def print_version() -> None:
     print(f"gitl version {VERSION}")
 
 
-def print_help():
+def print_help() -> None:
     print(
         "SYNOPSIS\n"
         "\tgitl\n\n"
@@ -251,7 +264,7 @@ def print_help():
     )
 
 
-def main():
+def main() -> None:
     if len(sys.argv) == 2 and sys.argv[1] == "--version":
         print_version()
     elif len(sys.argv) == 2 and sys.argv[1] == "--help":

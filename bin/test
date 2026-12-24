@@ -1,0 +1,4 @@
+#!/bin/bash
+# Runs tests.
+
+python tests/test_gitl.py
