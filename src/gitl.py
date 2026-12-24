@@ -53,6 +53,7 @@ def run(
     )
     if output is not None:
         return output.decode("utf-8")
+    return None
 
 
 CacheResult = TypeVar("CacheResult")
