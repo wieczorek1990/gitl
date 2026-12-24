@@ -187,7 +187,7 @@ class GitLoop:
     def exit(self) -> None:
         readline.write_history_file(self.history)
 
-    def interrupt(self, signum: int, frame: FrameType | None) -> None:
+    def interrupt(self, _signum: int, _frame: FrameType | None) -> None:
         self.interrupt_counter += 1
         if self.interrupt_counter == 1:
             raise KeyboardInterrupt()
