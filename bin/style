@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs style checks on source files.
+# Runs style checks.
 
 echo "Styling..."
 flake8 src/

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs tests.
+# Runs typing.
 
 echo "Typing..."
 mypy src/ tests/

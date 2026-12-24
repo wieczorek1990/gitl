@@ -1,0 +1,6 @@
+#!/bin/sh
+# Calls pip updater.
+
+echo "Updating..."
+pip install -U -r requirements-dev.txt
+echo
