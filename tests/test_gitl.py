@@ -107,6 +107,22 @@ class TestGetCommands(unittest.TestCase):
         result = gitl.GitLoop.get_commands("log;")
         self.assertEqual(result, ["log", ""])
 
+    def test_escaped_semicolon(self) -> None:
+        result = gitl.GitLoop.get_commands(r"add a\;b; status")
+        self.assertEqual(result, [r"add a\;b", "status"])
+
+    def test_escaped_quote_in_double_quotes(self) -> None:
+        result = gitl.GitLoop.get_commands(r'log --grep="a\";b"; status')
+        self.assertEqual(result, [r'log --grep="a\";b"', "status"])
+
+    def test_literal_backslash_before_separator(self) -> None:
+        result = gitl.GitLoop.get_commands(r"add a\\; status")
+        self.assertEqual(result, [r"add a\\", "status"])
+
+    def test_backslash_inside_single_quotes(self) -> None:
+        result = gitl.GitLoop.get_commands(r"add 'a\'; status")
+        self.assertEqual(result, [r"add 'a\'", "status"])
+
     def test_nested_quotes(self) -> None:
         # Single quote inside double quotes should not toggle single quote state.
         result = gitl.GitLoop.get_commands('log --grep="it\'s"; status')
