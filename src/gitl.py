@@ -203,6 +203,7 @@ class GitLoop:
         current_command: list[str] = []
         in_single_quoted_string = False
         in_double_quoted_string = False
+        escaped = False
 
         def append() -> None:
             original_command = "".join(current_command)
@@ -210,7 +211,12 @@ class GitLoop:
             commands.append(command)
 
         for character in input_data:
-            if character == SINGLE_QUOTE and not in_double_quoted_string:
+            # Keep escapes for shlex.split, but don't split on escaped delimiters.
+            if escaped:
+                escaped = False
+            elif character == "\\" and not in_single_quoted_string:
+                escaped = True
+            elif character == SINGLE_QUOTE and not in_double_quoted_string:
                 in_single_quoted_string = not in_single_quoted_string
             elif character == DOUBLE_QUOTE and not in_single_quoted_string:
                 in_double_quoted_string = not in_double_quoted_string
